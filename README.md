@@ -20,7 +20,9 @@ This is useful for Devices that may be running sensors, cameras or other monitor
 ## Compatibility:
 The AccessPopup script should also work on any **Debian, Fedora or Arch Linux** device or variants of these distros, (**Single Board Computer, Laptop or CyberDeck**) that use Network Manager and SystemD. Python is also required for the optional web page controls.
 
-A Raspberry Pi 64 bit computer (Pi5, 500, Pi4, 400, Pi3/+, Zero2) PIOS 12 Bookworm or newer is required as older versions don't use Network Manager.
+A Raspberry Pi 64 bit computer (Pi5, 500, Pi4, 400, Pi3+, Zero2) PIOS 12 Bookworm or newer is required as older versions don't use Network Manager.
+
+The original Raspberry Pi 3B no longer works with a Network Manager Hotspot due to the security features a connection is unreliable so can't be used with AccessPopup. The Pi3B+ and Pizero2 both work fine with a Network Manager Hotspot and are unaffected.
 
 The Rpi Zero W is too slow to work reliably with this on PiOS 13 Trixie so using 12 Bookworm is recommended. The Rpi Zero 2 works fine on PiOS Trixie.
 Using a Rpi Zero W 32bit OS, the Access Point connects fine with Windows 11 and Linux but on Android (tested on 15) it does not connect with “password incorrect” error. This seems to be Androids stricter connection settings.  
