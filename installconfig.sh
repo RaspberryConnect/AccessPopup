@@ -1,5 +1,5 @@
 #!/bin/bash
-ver="1.01: 15th April 2026"
+ver="1.1: 8th December 2026"
 #Copyright Graeme Richards - RaspberryConnect.com
 #Released under the GPL3 Licence (https://www.gnu.org/licenses/gpl-3.0.en.html)
 
@@ -20,6 +20,7 @@ webfile_app="/usr/local/bin/acpu_web/pages/app.py"
 active_ap="n"
 active=""
 nw_profile=()
+firmfile="/etc/modprobe.d/brcmfmac.conf"
 
 #service
 sysd_path="/etc/systemd/system/"
@@ -289,7 +290,7 @@ install_web()
 
 	if [ ! -d "$web_path" ] ; then #web_path doesn't exist
 		chk_cmd "${install_list[@]}"
-		if [ $? = 0 ];then
+		if [ $? -eq 0 ];then
 			if add_permissions ;then
 				echo "Add services"
 				add_web_back_service #add background actions service
@@ -368,7 +369,7 @@ fi
 #Function what is the current active wifi
 active_wifi()
 {
-	act="$(nmcli -t -f TYPE,NAME,DEVICE,TYPE con show --active | grep "$wdev0")" #List of active devices
+	act="$(nmcli -t -f TYPE,NAME,DEVICE,TYPE connection show --active | grep "$wdev0")" #List of active devices
 	act="$(awk 1 ORS=':' <(echo "$act"))" #Replaces LF with : Delimeter
 	readarray -d ':' -t active_name < <(printf "%s" "$act") #Change to array output
 	if [ ! -z "$active_name" ]; then
@@ -382,7 +383,7 @@ is_active_ap()
 {
 active_ap="n"
 if [ ! -z "$active" ] ; then
-	mode="$(nmcli con show "$active" | grep 'wireless.mode')"
+	mode="$(nmcli connection show "$active" | grep 'wireless.mode')"
 	readarray -d ':' -t mode < <(printf "%s" "$mode")
 	if [ ! -z mode ]; then
 		mode2="$(echo "${mode[1]}" | sed 's/[[:blank:]]//g')"
@@ -569,10 +570,10 @@ ap_ssid_change()
 		echo "SSID:${ss:8}"
 		echo "Password: ${pw:6}"
 		#remove AP profile
-		pro="$(nmcli -t -f NAME con show | grep ${prof:17:-1} )"
+		pro="$(nmcli -t -f NAME connection show | grep ${prof:17:-1} )"
 		if [ ! -z "$pro" ]; then
-			nmcli con delete "$pro" >/dev/null 2>&1
-			nmcli con reload
+			nmcli connection delete "$pro" >/dev/null 2>&1
+			nmcli connection reload
 		fi
 		read -p "press any key to continue"
 	else
@@ -674,9 +675,9 @@ ap_change_ip()
 			sed -i "s/ap_gate=.*/ap_gate='$ipg'/" "${conf_path}${conf_file}"
 
 			prof="$( grep -F 'ap_profile_name=' ${script_path}${scriptname} )"
-			pro="$(nmcli -t -f NAME con show | grep ${prof:17:-1} )"
+			pro="$(nmcli -t -f NAME connection show | grep ${prof:17:-1} )"
 			if [ ! -z "$pro" ]; then
-				nmcli con delete "$pro" >/dev/null 2>&1
+				nmcli connection delete "$pro" >/dev/null 2>&1
 			fi
 			echo -e "\ncomplete"
 			read -p "press any key to continue"
@@ -694,14 +695,14 @@ saved_profiles()
 {
 ap_profile=()
 nw_profile=()
-n="$(nmcli -t -f TYPE,NAME,ACTIVE con show)" #Capture Output
+n="$(nmcli -t -f TYPE,NAME,ACTIVE connection show)" #Capture Output
 n="$(awk 1 ORS=':' <(echo "$n"))" #Replaces LF with : Delimeter
 readarray -d ':' -t profiles < <(printf "%s" "$n") #Change to array output
 if [ ! -z profiles ]; then
 	for (( c=0; c<=${#profiles[@]}; c+=3 )) #array of profiles
 	do
 		if [ ! -z "${profiles[$c+1]}" ] ; then
-			mode="$(nmcli con show "${profiles[$c+1]}" | grep 'wireless.mode')" #show mode infrastructure, AP
+			mode="$(nmcli connection show "${profiles[$c+1]}" | grep 'wireless.mode')" #show mode infrastructure, AP
 			readarray -d ':' -t mode < <(printf "%s" "$mode")
 			mode2="$(echo "${mode[1]}" | sed 's/[[:blank:]]//g')"
 			if [ "$mode2" = "infrastructure" ]; then
@@ -848,7 +849,7 @@ updatessid()
 	saved_profiles
 	for x in "${nw_profile[@]}"
 	do
-		idssid=$(nmcli -t con show "$x" | grep "wireless.ssid")
+		idssid=$(nmcli -t connection show "$x" | grep "wireless.ssid")
 		#echo "The SSID for profile is ${idssid:21}"
 		if [ "${idssid:21}" = "$1" ]; then
 			#edit password
@@ -863,7 +864,7 @@ updatessid()
 				if [ $stat -eq 0 ] ; then
 					echo "Connection successful"
 					echo -e "\nThe Password for profile $x is"
-					npw="$(nmcli -t -s con show "$x" | grep 'wireless-security.psk:' )"
+					npw="$(nmcli -t -s connection show "$x" | grep 'wireless-security.psk:' )"
 					echo ${npw:29}
 					d=1
 					break
@@ -896,7 +897,7 @@ updatessid()
 			if [ $stat -eq 0 ] ; then
 				echo "Profile Created"
 				echo "$1"
-				pw="$( nmcli -t -s con show $1 | grep 'wireless-security.psk:' )"
+				pw="$( nmcli -t -s connection show $1 | grep 'wireless-security.psk:' )"
 				echo ${pw:29}
 				nmcli connection reload
 			else
@@ -1059,7 +1060,7 @@ webport()
 	fi
 	wp="$( grep -F ListenStream= ${sysd_path}${webappsock} )"
 	ls="ListenStream=0.0.0.0:"
-	if [ $? = 0 ];then
+	if [ $? -eq 0 ];then
 	echo -e $YEL"Raspberryconnect.com"
 	echo "AccessPopup installation and setup"
 	echo -e "Wep App Port Number"$DEF
@@ -1084,6 +1085,112 @@ webport()
 	fi
 }
 
+wpaswitch()
+{
+	
+	if [ ! -f "$script_path$scriptname" ]; then
+		echo "The Accesspopup script is not installed. Please install AccessPopup (Option 1) and then try again."
+		echo "Press enter to continue"
+		read x
+		menu
+	fi
+	local firm=0
+	fw="$( grep -F 'wpa2only=' $conf_path$conf_file )"
+	if [ "${fw:9}" = "'y'" ]; then
+		firm=1
+	fi
+	echo -e $YEL"Wi‑Fi Protected Access Setting"$DEF
+	echo "This helps to resolve an issue where the AP connection fails or reports an incorrect password"
+	echo "when it is known to be correct."
+	echo "Connections issues can happen on a PiZeroW, RPi3B or RPiZero2 AP if WPA3 is available"
+	echo "The RPi3B+, RPi4 & RPi5 can use WPA3"  
+	echo ""
+	echo "This option will modify the broadcom wifi firmware, if used, and set WPA2 only on this device"
+	echo "or switch it back to WPA2/WPA3 option and reverse the firmware changes."
+	echo ""
+	echo "Modes available: WPA2 only or Both WPA2 & WPA3"
+	if [ "$firm" -eq 1 ]; then
+		echo -e $YEL"\nDevice set to wifi WPA2 only"$DEF
+	else
+		echo -e $YEL"\nDevice set to WPA2 & WPA3 available"$DEF
+	fi
+	echo -e "\nType $YEL y $DEF and press Enter to switch modes"
+	echo "or just press Enter to keep the current setting"
+	read r
+	if [ ! -z "$r" ]; then #entry not blank
+		if [ $r = 'y' ]; then #entry is yes
+			if [ "$firm" -eq 1 ]; then #Firmware Modded
+				enable_wpa3
+				sed -i "s/wpa2only=.*/wpa2only='n'/" "${conf_path}${conf_file}"
+			else #Firmware not modded
+				disable_wpa3
+				sed -i "s/wpa2only=.*/wpa2only='y'/" "${conf_path}${conf_file}"
+			fi
+			#delete AccessPopup profile so new settings are used
+			profap="$( grep -F ap_profile_name= ${script_path}${scriptname} )"
+			nmcli connection delete "${profap:17:-1}" >/dev/null 2>&1
+			nmcli connection reload
+		fi
+	fi
+	#Show Current settings
+	fw="$( grep -q "feature_disable=0x82000" $firmfile )" >/dev/null 2>&1
+	if [ $? -eq 0 ];then #firmware is moddd
+		echo -e $YEL"\nDevice set to wifi WPA2 only"$DEF
+	else
+		echo -e $YEL"\nDevice set to WPA2 & WPA3 available"$DEF
+	fi
+	read -p "press a key to continue"
+}
+
+disable_wpa3()
+{
+# Only run on systems that actually have the brcmfmac driver
+#blocks WPA3 authentication and uses stable Handshaking of wpa_supplicant
+if modinfo brcmfmac >/dev/null 2>&1; then
+    if ! grep -q "feature_disable=0x82000" "$firmfile" 2>/dev/null; then
+        echo "options brcmfmac feature_disable=0x82000 #AccessPopup" | tee -a "$firmfile" >/dev/null 2>&1
+		restart_firmware
+    fi
+fi
+}
+
+enable_wpa3()
+# Only run on systems that actually have the brcmfmac driver
+#enable WPA3 authentication and firmware wifi handshaking features
+{
+if modinfo brcmfmac >/dev/null 2>&1; then
+	if [ -f "$firmfile" ]; then
+		sed -i '/#AccessPopup/d' "$firmfile"
+		restart_firmware
+	fi
+fi
+}
+
+restart_firmware()
+{
+# Reload the driver if it is currently loaded
+if lsmod | grep -q "^brcmfmac\b"; then
+	modprobe -r brcmfmac_wcc 2>/dev/null || true
+	modprobe -r brcmfmac
+	if [ "$?" -gt 0 ] ;then
+		echo "The Wifi Firmware can't be stopped at this time."
+		echo "Please reboot to complete the update"
+		read -p "press a key to continue"
+		menu_more
+	fi
+    modprobe brcmfmac
+elif lsmod | grep -q "^brcmsmac\b"; then
+	modprobe -r brcmsmac
+	if [ "$?" -gt 0 ] ;then
+		echo "The Wifi Firmware can't be stopped at this time."
+		echo "Please reboot to complete the update."
+		read -p "press a key to continue"
+		menu_more
+	fi
+	modprobe brcmsmac
+fi
+}
+
 uninstall()
 {
 	echo "Uninstalling $scriptname"
@@ -1101,9 +1208,10 @@ uninstall()
 	fi
 	#Remove AP and NM profile
 	if [ -f "${script_path}${scriptname}" ]; then
-		profap="$( grep -F ap_profile_name= ${conf_path}${conf_file} )"
-		nmcli con delete "${profap:17:-1}" >/dev/null 2>&1
-		nmcli con reload
+		enable_wpa3
+		profap="$( grep -F ap_profile_name= ${script_path}${scriptname} )"
+		nmcli connection delete "${profap:17:-1}" >/dev/null 2>&1
+		nmcli connection reload
 		rm "${script_path}${scriptname}"
 		rm "${conf_path}${conf_file}"
 	fi
@@ -1198,6 +1306,8 @@ go()
 		menu_more
 	elif  [ "$opt" = "WPO" ] ;then
 		webport
+	elif  [ "$opt" = "WPA" ] ;then
+		wpaswitch
 	fi
 	clear
 	menu
@@ -1210,7 +1320,7 @@ clear
 until [ "$select" = "9" ]; do #set number to qty of menu options
 	active_wifi
 	apver="$( grep -F '#version' ${scriptname} )"
-	curip=$(nmcli -t con show "$active" | grep IP4.ADDRESS)
+	curip=$(nmcli -t connection show "$active" | grep IP4.ADDRESS)
 	readarray -d ':' -t ipid < <(printf "%s" "$curip")
 	showip="$(echo "${ipid[1]}" | sed 's/[[:blank:]]//g')"
 
@@ -1276,16 +1386,18 @@ menu_more()
 	echo " 1 = Web Interface - enable & disable switch"
 	echo " 2 = Change the Webport. default 8052"
 	echo " 3 = When Wifi is Disabled: Automatically re-activate Y/N"
-	echo " 4 = Uninstall $scriptname and Web app"
-	echo " 5 = Back to the Main menu"
+	echo " 4 = WPA Compatibility Switch"
+	echo " 5 = Uninstall $scriptname and Web app"
+	echo " 6 = Back to the Main menu"
 	echo -e -n "\nSelect an Option:"
 	read select
 	case $select in
 	1) clear ; go "WEB" ;; #Web Interface enable disable
 	2) clear ; go "WPO" ;; #Web Port number
 	3) clear ; go "DIS" ;; #Wifi reactivation options
-	4) clear ; go "UNI" ;; #Uninstall AccessPopup
-	5) clear ; menu ;;
+	4) clear ; go "WPA" ;; #WPA2 Only switch
+	5) clear ; go "UNI" ;; #Uninstall AccessPopup
+	6) clear ; menu ;;
 	*) Clear ; echo -e "Please select again\n";;
 	esac
 done

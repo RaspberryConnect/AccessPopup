@@ -1,5 +1,5 @@
 #!/bin/bash
-#version 0.9 22nd March 2026
+#version 0.10 5th December 2026
 #Copyright Graeme Richards - RaspberryConnect.com
 #Released under the GPL3 Licence (https://www.gnu.org/licenses/gpl-3.0.en.html)
 
@@ -18,6 +18,7 @@ ap_ssid='AccessPopup'
 ap_pw='1234567890'
 ap_ip='192.168.50.5/24'
 ap_gate='192.168.50.254'
+wpa2only='n'
 
 #If wifi is disabled in Network Manager, then enable it automatically.
 #if set to 'n' then wifi will stay off and no AccessPoint will be generated or Network Connection will be available.
@@ -255,7 +256,6 @@ start_ap()
 		nmcli device up $wdev0
 		echo "The Access Point profile has been renewed due to an issue while activating it."
 	fi
-	check_pizerow
 	sleep 3 #give time for ap to be setup
 	active_wifi
 	is_active_ap
@@ -299,32 +299,26 @@ start_nw()
 	fi
 }
 
-check_pizerow()
-{
-con="$(nmcli connection show $ap_profile_name | grep 802-11-wireless-security.proto)"
-zero="$(cat /proc/cpuinfo | grep Revision)"
-bit="$( getconf LONG_BIT )"
-stat=$?
-if [ "${con: -3}" == "rsn" ] && [ "${bit: -2}" == "32" ] ; then
-	#Adjusting Wifi Security for PiZeroW and 32 bit OS"
-	nmcli connection modify "$ap_profile_name" 802-11-wireless-security.group "" 802-11-wireless-security.pairwise "" 802-11-wireless-security.proto ""
-elif [ "${con: -3}" != "rsn" ] && [ "${bit: -2}" == "64" ] ; then
-	nmcli connection modify "$ap_profile_name" 802-11-wireless-security.proto rsn 802-11-wireless-security.group ccmp 802-11-wireless-security.pairwise ccmp
-fi
-nmcli connection reload
-sleep 3 #give time for the update on a slow Pi Zero W before checking all is ok.
-}
-
 #Function Create AP profile
 ap_new_profile()
 {
 #Create a AP profile
 nmcli device wifi hotspot ifname $wdev0 con-name "$ap_profile_name" ssid "$ap_ssid" band bg channel 6 password "$ap_pw" >/dev/null 2>&1
-nmcli connection modify "$ap_profile_name" ipv4.method shared ipv4.addr "$ap_ip" ipv4.gateway "$ap_gate" 802-11-wireless-security.group "ccmp" 802-11-wireless-security.pairwise "ccmp" 802-11-wireless-security.proto "rsn" >/dev/null 2>&1
+nmcli connection modify "$ap_profile_name" ipv4.method shared ipv4.addr "$ap_ip" ipv4.gateway "$ap_gate" >/dev/null 2>&1
+check_wpa
 nmcli connection modify "$ap_profile_name" wifi.powersave disable
 ap_profile+="$ap_profile_name"
 nmcli connection reload
-check_pizerow
+}
+
+check_wpa()
+#set the AccessPoint to WPA/WPA3 or WPA2 only
+{
+if [ "$wpa2only" = "y" ]; then
+	nmcli connection modify "$ap_profile_name" 802-11-wireless-security.key-mgmt wpa-psk 802-11-wireless-security.group "ccmp" 802-11-wireless-security.pairwise "ccmp" 802-11-wireless-security.proto "rsn" 802-11-wireless-security.pmf disable >/dev/null 2>&1
+else
+	nmcli connection modify "$ap_profile_name" 802-11-wireless-security.key-mgmt wpa-psk 802-11-wireless-security.group "" 802-11-wireless-security.pairwise "" 802-11-wireless-security.proto "" 802-11-wireless-security.pmf default >/dev/null 2>&1
+fi
 }
 
 #Main

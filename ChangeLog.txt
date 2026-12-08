@@ -1,17 +1,23 @@
-﻿Change log for installerconfig.sh and below for accesspopup. 
+﻿Change log for installconfig.sh and below for accesspopup. 
 
 
 installconfig.sh
-	ver 1.01 15th April 2026
-		On activation of the web app "Internal Server Error" was returned. The python library Starlette had gone from version 0.52.1 to 1.0. The new version caused a dictionary error. Requirments.txt has been updated with all dependancies and versions.
-	Removed some testing print statements from app.py and acpu_get_std.py to reduce unnecessary log outputs.
+	ver 1.1 8th December 2026
+		Added option to the additional menu to switch between WPA2/3 or WPA2 only.
+		On recent updates to RPi OS Trixie there has been an issue where RPi3B and RPiZero2 device can create an Access Point but the authorisation fails upon connection from other devices. 
+		This can cause a request for the SSID's password even though it is correct or the connection handshaking fails.
+		There is a known bug where the broadcom wifi firmware needs to be modded to disable WPA3 and use wpa_supplicant handshaking.
+		The new menu option 'WPA Compatibility Switch' allows the user to disable or re-enable these modifications.
+		accesspopup.conf has the option added wpa2only=n which is set by this menu. The accesspopup script will use this when creating the AccessPopup NetworkManager profile.
+		These options will be set in the AccessPopup profile; 802-11-wireless-security.key-mgmt wpa-psk 802-11-wireless-security.group "ccmp" 802-11-wireless-security.pairwise "ccmp" 802-11-wireless-security.proto "rsn" 802-11-wireless-security.pmf disable along with the firmware changes.
+		Non broadcom device will only have the AccessPopup profile changes. 
 	ver 1.0 22nd March 2026
 		Updated to work with most Debian, Fedora or Arch Linux distros on any Linux Single Board Computer or Linux Laptops. The distro must be using Network Manager and SystemD.
 		Added optional installation of a python Web Interface to control AccessPopup and Network Manager profiles.
 		Added option to change the web interface web port
 		Change the layout of the menu and added an additional menu as the screen was getting to long.
 		The accesspopup script has been moved from /usr/bin/ to /usr/local/bin/ for consistency with the web interface files and permissions setup.
-		A config file has been added for accesspopup. /etc/accesspopup.conf For user settings used by installerconfig.sh
+		A config file has been added for accesspopup. /etc/accesspopup.conf For user settings used by installconfig.sh
 		Additional SystemD setup generated for the web interface
 		A restricted user of ACPU is generated for file access and restricted sudo permissions of the web interface features.
 		The web interface installs a virtual env at /usr/local/bin/acpu_web
@@ -46,11 +52,16 @@ installconfig.sh
 		Added support for Ubuntu Raspberry Pi Image
 		OS Compatibility message fixed. It was cleared before it could be read.
 	ver 0.8-1 13 Dec 2023
-		fixed IP message errored when blank.
+		fixed IP message error when blank.
 	ver 0.8 08 Dec 2023:
 		Initial Release
 
 accesspopup
+	ver 0.10 5th December 2026
+		checks accesspopup.conf for the setting wpa2only=. If it is set to y then when an AccessPopup profile is created in Network Manager wpa2 will be used in the ap profile.
+		This is for the Pi3B, PiZeroW and PiZero2 when a connection to the AP fails or requests the password when it is known to be correct.
+		This option should be set in the installconfig.sh additional menu option 'WPA Compatibility Switch'. 
+		The AP profile will have these features 802-11-wireless-security.key-mgmt wpa-psk 802-11-wireless-security.group "ccmp" 802-11-wireless-security.pairwise "ccmp" 802-11-wireless-security.proto "rsn" 802-11-wireless-security.pmf disable
 	ver 0.9 22nd March 2026
 		Update for the installconfig.sh version 1. uses /etc/accesspopup.conf for user changeable settings via installconfig.sh
 		-a switch did not disable the timer if the AP was already active from a known Wifi Network not being in range. Updated to disable the timer when -a is used.
