@@ -20,20 +20,20 @@ This is useful for Devices that may be running sensors, cameras or other monitor
 ## Compatibility:
 The AccessPopup script should also work on any **Debian, Fedora or Arch Linux** device or variants of these distros, (**Single Board Computer, Laptop or CyberDeck**) that use Network Manager and SystemD. Python is also required for the optional web page controls.
 
-A Raspberry Pi 64 bit computer (Pi5, 500, Pi4, 400, Pi3+, Zero2) PIOS 12 Bookworm or newer is required as older versions don't use Network Manager.
+A Raspberry Pi 64bit computer (Pi5, 500, Pi4, 400, Pi3B* Pi3B+ PiZero2*) PIOS 12 Bookworm or newer is required as older versions don't use Network Manager.
 
-The original Raspberry Pi 3B no longer works with a Network Manager Hotspot due to the security features a connection is unreliable so can't be used with AccessPopup. The Pi3B+ and Pizero2 both work fine with a Network Manager Hotspot and are unaffected.
+The PiZeroW* 32bit also works. The Web App on the PiZeroW does take a long time to install and looks like it gets stuck at "rignore, uvloop" but it will eventually install. If you have a faster RPi use that to install it first. 
 
-The Rpi Zero W is too slow to work reliably with this on PiOS 13 Trixie so using 12 Bookworm is recommended. The Rpi Zero 2 works fine on PiOS Trixie.
-Using a Rpi Zero W 32bit OS, the Access Point connects fine with Windows 11 and Linux but on Android (tested on 15) it does not connect with “password incorrect” error. This seems to be Androids stricter connection settings.  
+* The PiZeroW, Pi2B & PiZero2 will work with WPA2 Only enabled in menu option 8 - 4 "WPA Compatibility Switch"
+Without this a device connecting to the access point will either not connect or claim the password is incorrect.
 
 For older Raspberry Pi OS's there is a similar script called Autohotspot available on RaspberryConnect.com which uses dhcpcd instead of NetworkManager. Also available on this GitHub account.
 
 
 ## Installation and Use:
 **Latest versions:**
-accesspopup 0.9, 22nd March 2026
-installconfig.sh 1.01, 15th April 2026
+accesspopup 0.10, 5th December 2026
+installconfig.sh 1.1, 8th December 2026
 
 #### Previous_Version of InstallConfig.sh:
 If you have a version older than version 1 installed then uninstall AccessPopup before installing version 1 or newer, as there is a different configuration from version 1.
@@ -115,10 +115,15 @@ Change the webport from 8052 to a port of your choice.
 The AccessPopup script will enable the devices Wifi if it is disabled when it runs every 2 minutes.
 If WiFi availability is managed elsewhere on the device then this will disable WiFi activation when AccessPopup is run.
 
-### 8-4 = Uninstall accesspopup and Web app
+### 8-4 = WPA Compatibility Switch
+Limits the access point to WPA2 security for devices that have compatibility issues when WPA3 is enabled.
+This affects the RPiZeroW, RPi3B & RPiZero2. The RPi3B+ can use WPA3.
+When another device tries to connect to the access point from one of these devices, if it fails to connect or asks for a password that is known to be correct, then use this option to solve the issue. 
+
+### 8-5 = Uninstall accesspopup and Web app
 Removes the AccessPopup files and the Web Interface if it has been installed.
 
-### 8-5 = Exit back to previous menu
+### 8-6 = Exit back to previous menu
 
 ### 9 = Exit
 Exit the installer back to the cmd prompt
@@ -187,6 +192,11 @@ If the Access Point is active and the Phone is connected to it when a known WiFi
 
 If an Ethernet cable is connected to the ACPU_Device and the Access Point is available, any device connected to the Access Point can ssh/vnc/ping etc the other devices also connected to the access point and the network the Ethernet is connected to. This includes the internet, if it is available.
 This does not work the other way. No device on the Ethernet's network can connect ssh/vnc/ping etc to the devices connected to the access point. The Ethernet network can access the ACPU_Device, as it is on both networks.
+
+### Cannot Connect to the Access Point
+If a device connecting to the access point either fails to connect or asks for a password that is known to be correct, then there may be a WPA compatibility issue.
+This is a known issue with the RPiZeroW, RPi3B & RPiZero2. Use menu option "8-4 WPA Compatibility Switch" and enable WPA2 Only.
+This will limit the device to WPA2 and modifi the broadcom wifi firmware if it is used, to resolve the issue.
 
 ### Using a Second WiFi Device
 
