@@ -24,7 +24,7 @@ A Raspberry Pi 64bit computer (Pi5, 500, Pi4, 400, Pi3B* Pi3B+ PiZero2*) PIOS 12
 
 The PiZeroW* 32bit also works. The Web App on the PiZeroW does take a long time to install and looks like it gets stuck at "rignore, uvloop" but it will eventually install. If you have a faster RPi use that to install it first. 
 
-* The PiZeroW, Pi2B & PiZero2 will work with WPA2 Only enabled in menu option 8 - 4 "WPA Compatibility Switch"
+(*) The PiZeroW, Pi2B & PiZero2 will work with WPA2 Only enabled in menu option 8 - 4 "WPA Compatibility Switch"
 Without this a device connecting to the access point will either not connect or claim the password is incorrect.
 
 For older Raspberry Pi OS's there is a similar script called Autohotspot available on RaspberryConnect.com which uses dhcpcd instead of NetworkManager. Also available on this GitHub account.
