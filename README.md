@@ -196,7 +196,7 @@ This does not work the other way. No device on the Ethernet's network can connec
 ### Cannot Connect to the Access Point
 If a device connecting to the access point either fails to connect or asks for a password that is known to be correct, then there may be a WPA compatibility issue.
 This is a known issue with the RPiZeroW, RPi3B & RPiZero2. Use menu option "8-4 WPA Compatibility Switch" and enable WPA2 Only.
-This will limit the device to WPA2 and modifi the broadcom wifi firmware if it is used, to resolve the issue.
+This will limit the device to WPA2 and modify the broadcom wifi firmware if it is used, to resolve the issue.
 
 ### Using a Second WiFi Device
 
